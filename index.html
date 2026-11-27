@@ -113,7 +113,7 @@ details[open] p{animation:faqIn .22s ease}
 .chip{font:inherit;font-size:13px;color:var(--text);padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
 .chip:hover{border-color:var(--violet)}
 .chip[aria-pressed="true"]{border-color:var(--teal);background:rgba(34,229,201,.14);box-shadow:0 0 14px rgba(34,229,201,.3)}
-.chip:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.chip:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through;color:var(--muted)}
 .pkgs{display:grid;grid-template-columns:1fr;gap:10px}
 .pkg{display:flex;gap:12px;text-align:left;padding:12px 36px 12px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;cursor:pointer;position:relative}
 .pkg[aria-pressed="true"]{border-color:var(--teal);box-shadow:0 0 16px rgba(34,229,201,.3)}
@@ -350,6 +350,7 @@ footer{padding:40px 0 50px;color:var(--muted);font-size:13px;text-align:center;b
   <div class="glass"><div class="tick">✓</div><h2 id="m-title" style="font-size:22px" data-i18n="m_title"></h2><p id="m-text"></p><button class="btn" id="m-close" type="button" data-i18n="m_done"></button></div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ===== SETTINGS ===== */
 const CONFIG = {
@@ -358,6 +359,11 @@ const CONFIG = {
   web3formsKey: "cd131875-c123-4adb-a67a-219e45ce2e65",   // Web3Forms access key (safe to be public; bookings go to the email it was created for)
   formEndpoint: "",   // or a Formspree URL, e.g. "https://formspree.io/f/abcdwxyz"
   // Optional calendar: paste your Calendly link to show it under the booking form
+  // ===== SUPABASE (stores bookings, greys out taken times, live updates) =====
+  // Put your project URL and your PUBLIC "anon" / publishable key here. Never put the secret/service_role key in this file.
+  SUPABASE_URL: "https://eztglmqiozbmjjjebcav.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_CpGpbGlxRP-UPVaVk9kYyw_k912qUtR",
+  supabaseTable: "programari",   // columns used: data (text, YYYY-MM-DD) and ora (text, HH:MM)
   calendlyUrl: "",    // e.g. "https://calendly.com/your-name/30min"
   times: ["09:00", "11:30", "14:00", "16:30"],
   closedWeekdays: [0], // 0 = Sunday. Use [] to open every day.
@@ -369,7 +375,7 @@ const CONFIG = {
   thankYouRedirect: false, // true = after sending, go to thank-you.html instead of showing the success card
   // PRICES: package prices come from your list. The estimator prices below are aligned to them (landing + booking = Starter). Adjust if needed.
   currency: "EUR",
-  plans: [{id:1, price:250}, {id:2, price:500, featured:true}, {id:3, price:850}, {id:4, price:50, monthly:true}],
+  plans: [{id:1, price:450}, {id:2, price:1150, featured:true}, {id:3, price:2500}, {id:4, price:100, monthly:true}],
   options: [
     {id:"landing", price:120, days:2}, {id:"booking", price:130, days:2}, {id:"multi", price:120, days:4},
     {id:"ui", price:100, days:3}, {id:"lang", price:80, days:2}, {id:"seo", price:100, days:2}, {id:"shop", price:400, days:10}
@@ -425,14 +431,15 @@ pr_select:["Select plan","Alege pachetul","Выбрать пакет"],
 pl1n:["Starter Launch","Starter Launch","Starter Launch"],
 pl2n:["Pro Business","Pro Business","Pro Business"],
 pl3n:["Enterprise & Chain","Enterprise & Chain","Enterprise & Chain"],
-pl1f:["Modern one-page landing site|Built-in online booking (email alerts via Web3Forms)|Mobile-first design, optimized for phones|Your own domain + free SSL","Site modern tip Landing Page (1 pagină)|Modul de programare online integrat (notificări pe e-mail prin Web3Forms)|Design Mobile-First, optimizat pentru telefoane|Domeniul tău propriu + SSL gratuit","Современный одностраничный сайт|Встроенная онлайн-запись (уведомления на почту через Web3Forms)|Mobile-First дизайн, оптимизирован для телефонов|Ваш домен + бесплатный SSL"],
-pl2f:["Up to 5 pages (Home, Services, Team, Gallery, Contact)|Advanced booking: choose specialist, date and time|Multilingual support (RO / EN / RU)|Basic SEO for Google Search|WhatsApp chat / direct call button","Site de până la 5 pagini (Acasă, Servicii, Echipa, Galerie, Contact)|Sistem avansat de programare (alegerea specialistului + dată/oră)|Suport multilingv (RO / EN / RU)|Optimizare SEO de bază pentru Google Search|WhatsApp Chat / buton de apel direct","До 5 страниц (Главная, Услуги, Команда, Галерея, Контакты)|Расширенная запись: выбор специалиста, даты и времени|Мультиязычность (RO / EN / RU)|Базовая SEO-оптимизация для Google|WhatsApp-чат / кнопка прямого звонка"],
-pl3f:["Unlimited pages + a dedicated page for each team member|Advanced booking with location and complex-service filters|Google Maps, Google Reviews and automatic Instagram feed|Deposit collection / online payments (on request)","Pagini nelimitate + pagină dedicată pentru fiecare membru al echipei|Sistem avansat de programare cu filtrare pe locații și servicii complexe|Integrare Google Maps, Google Reviews și feed Instagram automat|Colectare avans / plăți online (la cerere)","Неограниченное число страниц + отдельная страница для каждого сотрудника|Расширенная запись с фильтрами по филиалам и сложным услугам|Google Maps, Google Reviews и автоматическая лента Instagram|Приём предоплаты / онлайн-платежи (по запросу)"],
+pl1f:["Landing-page architecture (1 page, optimized for conversions)|Booking system with secure storage (Supabase database + automatic email notifications)|Responsive mobile-first design, optimized for maximum speed|Custom domain setup + SSL security certificate included","Arhitectură tip Landing Page (1 pagină optimizată pentru conversii)|Sistem de programare cu stocare securizată (bază de date Supabase + notificări automate pe e-mail)|Design Responsive Mobile-First, optimizat pentru viteză maximă|Configurare domeniu propriu + Certificat SSL de securitate inclus","Архитектура Landing Page (1 страница, оптимизированная под конверсию)|Система записи с защищённым хранением данных (база данных Supabase + автоматические уведомления на e-mail)|Адаптивный Mobile-First дизайн, оптимизированный для максимальной скорости|Настройка собственного домена + SSL-сертификат безопасности включены"],
+pl2f:["Complete website (up to 5 pages): Home, Services, Team, Gallery, Contact|Dynamic booking engine (specialist, service and time-slot selection + Supabase sync)|Admin dashboard for managing bookings and clients|Full multilingual architecture (RO / EN / RU)|Technical SEO and fast indexing in Google Search","Website complet (până la 5 pagini): Acasă, Servicii, Echipă, Galerie, Contact|Motor de programări dinamic (selecție specialist, serviciu, interval orar + sincronizare Supabase)|Panou de administrare (Dashboard) pentru gestionarea programărilor și a clienților|Arhitectură multilingvă completă (RO / EN / RU)|Optimizare SEO tehnică și indexare rapidă în Google Search","Полноценный сайт (до 5 страниц): Главная, Услуги, Команда, Галерея, Контакты|Динамический модуль записи (выбор специалиста, услуги и времени + синхронизация с Supabase)|Панель администратора (Dashboard) для управления записями и клиентами|Полная мультиязычная архитектура (RO / EN / RU)|Техническая SEO-оптимизация и быстрая индексация в Google Search"],
+pl3f:["Scalable multi-location architecture + dedicated pages for each specialist and branch|Long-term infrastructure: centralized server (VPS or on-premises) + PostgreSQL + custom API (the industry standard, giving full freedom to connect with the rest of your company systems: CRM, ERP, accounting)|Advanced booking system with filtering by location, resource and complex services|Online payments and deposit collection (secure integration with bank gateways)|Dynamic Google Maps, Google Reviews and automated media feed integration","Arhitectură scalabilă multi-locație + pagini dedicate pentru fiecare specialist și filială|Infrastructură pe termen lung: server centralizat (VPS sau intern) + PostgreSQL + API propriu (standardul în industrie, cu libertate totală de conectare la restul sistemelor din firmă: CRM, ERP, contabilitate)|Sistem avansat de rezervări cu filtrare pe locații, resurse și servicii complexe|Procesare plăți online și colectare avans (integrare securizată cu gateway-uri bancare)|Integrare dinamică Google Maps, Google Reviews și flux media automatizat","Масштабируемая мультилокационная архитектура + отдельные страницы для каждого специалиста и филиала|Долгосрочная инфраструктура: централизованный сервер (VPS или собственный) + PostgreSQL + собственный API (отраслевой стандарт, полная свобода интеграции с остальными системами компании: CRM, ERP, бухгалтерия)|Расширенная система бронирования с фильтрацией по филиалам, ресурсам и сложным услугам|Приём онлайн-платежей и предоплаты (безопасная интеграция с банковскими шлюзами)|Динамическая интеграция Google Maps, Google Reviews и автоматизированной медиа-ленты"],
 es_h:["Estimate your project","Estimează proiectul tău","Оцените свой проект"],
 es_total:["Estimated price","Preț estimat","Примерная цена"],
 es_time:["Delivery, working days","Livrare, zile lucrătoare","Срок, рабочих дней"],
 es_cta:["Book a consultation with this estimate","Programează o consultație cu această estimare","Записаться с этой оценкой"],
 es_intro:["This estimator is for when you want something different from the packages above. Pick the features you need to get a rough price, then discuss the details with the developer during your consultation.","Acest estimator este pentru cazul în care îți dorești ceva diferit de pachetele de mai sus. Alege funcțiile de care ai nevoie ca să vezi un preț orientativ, apoi discută detaliile cu dezvoltatorul în cadrul consultației.","Этот калькулятор нужен, если вам требуется что-то отличное от пакетов выше. Выберите нужные функции, чтобы увидеть примерную цену, а затем обсудите детали с разработчиком на консультации."],
+e_taken:["This time was just booked by someone else. Please choose another time.","Această oră tocmai a fost ocupată. Te rog alege altă oră.","Это время только что заняли. Пожалуйста, выберите другое."],
 es_note:["This is an estimate, not a fixed offer. The final scope and price are agreed after a conversation with the developer.","Aceasta este o estimare, nu o ofertă fixă. Volumul și prețul final se stabilesc după o discuție cu dezvoltatorul.","Это оценка, а не окончательное предложение. Объём работ и итоговая цена согласуются после разговора с разработчиком."],
 o_landing:["Landing page","Pagină de prezentare","Лендинг"],
 o_booking:["Online booking","Programare online","Онлайн-запись"],
@@ -471,11 +478,11 @@ pl4n:["Maintenance & Growth","Maintenance & Growth","Maintenance & Growth"],
 pl1w:["For small barbershops, independent specialists and nail artists.","Pentru frizerii mici, specialiști independenți și meșteri manichiură.","Для небольших барбершопов, независимых мастеров и мастеров маникюра."],
 pl2w:["For beauty salons and barber shops with a team of 2–5 specialists.","Pentru saloane de frumusețe și barber shop-uri cu echipă de 2–5 specialiști.","Для салонов красоты и барбершопов с командой из 2–5 специалистов."],
 pl3w:["For large salons, multi-location chains and aesthetic clinics.","Pentru saloane mari, rețele cu mai multe locații și clinici estetice.","Для крупных салонов, сетей с несколькими филиалами и эстетических клиник."],
-pl4w:["For existing clients who want full management.","Pentru clienți existenți care doresc administrare completă.","Для действующих клиентов, которым нужно полное обслуживание."],
-pl4f:["Fast hosting included + domain renewal|Unlimited updates to prices, services, hours or team|Priority technical support on WhatsApp 24/7|Monthly traffic and bookings report","Hosting ultra-rapid inclus + reînnoire domeniu|Actualizări nelimitate de prețuri, servicii, program sau echipă|Suport tehnic prioritar pe WhatsApp 24/7|Raport lunar de trafic și programări","Быстрый хостинг включён + продление домена|Неограниченные обновления цен, услуг, графика и команды|Приоритетная техподдержка в WhatsApp 24/7|Ежемесячный отчёт о трафике и записях"],
+pl4w:["For existing clients who want full management and technical continuity.","Pentru clienți existenți care doresc administrare completă și continuitate tehnică.","Для действующих клиентов, которым нужно полное обслуживание и техническая непрерывность."],
+pl4f:["Cloud hosting / VPS server administration + annual domain and SSL renewal|24/7 monitoring, automatic daily backups of the database (Supabase / PostgreSQL) and security updates|Monthly content updates (prices, new services, working hours or team members)|Priority technical support through a dedicated channel (ticketing / email / direct call)|Monthly report on performance, traffic and booking trends","Găzduire cloud / administrare server VPS + reînnoire anuală domeniu și SSL|Monitorizare 24/7, backup-uri automate zilnice pentru baza de date (Supabase / PostgreSQL) și update-uri de securitate|Actualizări lunare de conținut (prețuri, servicii noi, program sau membri ai echipei)|Suport tehnic prioritar prin canal dedicat (ticketing / e-mail / apel direct)|Raport lunar de performanță, trafic și evoluție a programărilor","Облачный хостинг / администрирование VPS-сервера + ежегодное продление домена и SSL|Мониторинг 24/7, ежедневные автоматические резервные копии базы данных (Supabase / PostgreSQL) и обновления безопасности|Ежемесячное обновление контента (цены, новые услуги, график работы или состав команды)|Приоритетная техническая поддержка через выделенный канал (тикеты / e-mail / прямой звонок)|Ежемесячный отчёт об эффективности, трафике и динамике записей"],
 pl1t:["Delivery: ~3–5 days","Livrare: ~3–5 zile","Срок: ~3–5 дней"],
 pl2t:["Delivery: ~7–10 days","Livrare: ~7–10 zile","Срок: ~7–10 дней"],
-pl3t:["Delivery: ~12–15 days","Livrare: ~12–15 zile","Срок: ~12–15 дней"],
+pl3t:["Delivery: ~14–21 days","Livrare: ~14–21 zile","Срок: ~14–21 дней"],
 q4:["Can you help me buy a domain (.md / .me / .com) and hosting?","Mă puteți ajuta cu cumpărarea domeniului (.md / .me / .com) și găzduirea?","Поможете ли вы с покупкой домена (.md / .me / .com) и хостингом?"],
 a4:["Yes. We set up your custom domain, hosting on GitHub Pages / Vercel and the SSL security certificate free of charge. The domain registration fee itself is paid to the registrar.","Da, ne ocupăm gratuit de configurarea domeniului tău custom, a găzduirii pe GitHub Pages / Vercel și a certificatului SSL de securitate. Taxa de înregistrare a domeniului se plătește registratorului.","Да, мы бесплатно настроим ваш домен, хостинг на GitHub Pages / Vercel и SSL-сертификат безопасности. Саму регистрацию домена вы оплачиваете регистратору."],
 q5:["What if I want to change prices or services later?","Ce se întâmplă dacă vreau să schimb prețurile sau serviciile ulterior?","Что, если я захочу позже изменить цены или услуги?"],
@@ -513,6 +520,10 @@ const fmtLong = (d, l=loc()) => d.toLocaleDateString(l, {weekday:"long", day:"nu
 /* plan = index of the chosen package in CONFIG.plans, or CUSTOM for a custom project (estimator) */
 const CUSTOM = "custom";
 const state = { plan:null, date:null, time:null };
+const sb = (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && window.supabase) ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY) : null;
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+let booked = new Set();   // times already taken on the selected date (from Supabase)
+let savedSlot = null;     // slot this visitor already saved, so a retry (e.g. after an email error) does not collide with itself
 const today = new Date(); today.setHours(0,0,0,0);
 let view = new Date(today.getFullYear(), today.getMonth(), 1);
 
@@ -530,7 +541,7 @@ function drawPlanPick(){
     b.innerHTML = `<span class="av">${av}</span><span><b>${title}</b><small>${sub}</small></span>`;
     el.appendChild(b);
   };
-  CONFIG.plans.forEach((p, i) => add(i, i+1, planName(i), `${p.monthly ? `${money(p.price)} ${t("pr_month")}` : `${t("pr_from")} ${money(p.price)}`} · ${t("pl"+p.id+"w")}`));
+  CONFIG.plans.forEach((p, i) => add(i, i+1, planName(i), `${t("pr_from")} ${money(p.price)}${p.monthly ? " "+t("pr_month") : ""} · ${t("pl"+p.id+"w")}`));
   add(CUSTOM, "✎", planName(CUSTOM), t("pcw"));
 }
 function drawCal(){
@@ -542,17 +553,27 @@ function drawCal(){
   for(let i = 0; i < first; i++){ const s = document.createElement("span"); s.className = "blank"; cal.appendChild(s); }
   for(let n = 1; n <= days; n++){
     const d = new Date(view.getFullYear(), view.getMonth(), n);
-    const b = btn("day", n, !!state.date && +state.date === +d, () => { state.date = d; state.time = null; drawCal(); drawTimes(); update(); }, d < today || CONFIG.closedWeekdays.includes(d.getDay()));
+    const b = btn("day", n, !!state.date && +state.date === +d, () => { state.date = d; state.time = null; booked = new Set(); drawCal(); drawTimes(); update(); loadBooked(); }, d < today || CONFIG.closedWeekdays.includes(d.getDay()));
     b.setAttribute("aria-label", fmtLong(d)); cal.appendChild(b);
   }
   $("prev").disabled = view <= new Date(today.getFullYear(), today.getMonth(), 1);
 }
-/* Demo only: some slots appear taken. Replace with real availability from a backend later. */
-const taken = (d, tm) => (d.getDate()*7 + d.getMonth()*3 + CONFIG.times.indexOf(tm)*5) % 5 === 0;
+/* Read the taken times for the selected date from Supabase */
+async function loadBooked(){
+  if(!sb || !state.date) return;
+  const key = dayKey(state.date);
+  try{
+    const { data, error } = await sb.from(CONFIG.supabaseTable).select("ora").eq("data", key);
+    if(error || !state.date || dayKey(state.date) !== key) return;
+    booked = new Set((data || []).map(r => r.ora));
+    if(state.time && booked.has(state.time)) state.time = null;
+    drawTimes(); update();
+  }catch(e){}
+}
 function drawTimes(){
   const el = $("times-chips"); el.innerHTML = "";
   if(!state.date){ el.innerHTML = `<span class="summary">${t("pick")}</span>`; return; }
-  CONFIG.times.forEach(tm => el.appendChild(btn("chip", tm, state.time === tm, () => { state.time = tm; drawTimes(); update(); }, taken(state.date, tm))));
+  CONFIG.times.forEach(tm => el.appendChild(btn("chip", tm, state.time === tm, () => { state.time = tm; drawTimes(); update(); }, booked.has(tm))));
 }
 function summaryText(){
   return [state.plan !== null && planName(state.plan),
@@ -577,7 +598,7 @@ function drawPricing(){
     const c = document.createElement("div"); c.className = "glass card plan" + (p.featured ? " feat" : "");
     c.innerHTML = `${p.featured ? `<span class="badge">${t("pr_rec")}</span>` : ""}<h3>${t("pl"+p.id+"n")}</h3>
       <div class="for">${t("pl"+p.id+"w")}</div>
-      <div class="price">${p.monthly ? `${money(p.price)} <small>${t("pr_month")}</small>` : `<small>${t("pr_from")}</small> ${money(p.price)}`}</div>
+      <div class="price"><small>${t("pr_from")}</small> ${money(p.price)}${p.monthly ? ` <small>${t("pr_month")}</small>` : ""}</div>
       <ul>${t("pl"+p.id+"f").split("|").map(f => `<li>${f}</li>`).join("")}</ul>${I18N["pl"+p.id+"t"] ? `<div class="eta">${t("pl"+p.id+"t")}</div>` : ""}`;
     c.appendChild(btn("btn" + (p.featured ? "" : " ghost"), t("pr_select"), null, () => { state.plan = i; drawPlanPick(); update(); $("book").scrollIntoView(); }));
     rvAdd(c, "", +(i*.12).toFixed(2)); pl.appendChild(c);
@@ -716,7 +737,7 @@ function showSuccess(){
 }
 $("ok-new").onclick = () => {
   ["name","email","phone","note"].forEach(i => $(i).value = "");
-  state.plan = state.date = state.time = null;
+  state.plan = state.date = state.time = null; booked = new Set();
   $("ok").hidden = true; $("form-box").hidden = false;
   drawPlanPick(); drawCal(); drawTimes(); update(); $("book").scrollIntoView();
 };
@@ -731,6 +752,21 @@ async function confirmBooking(){
   const booking = { package:planName(state.plan,0), date:fmtLong(state.date,"en-GB"), time:state.time,
     name, email, phone, note:$("note").value.trim(), language:LANGS[L] };
   b.disabled = true; b.textContent = t("sending");
+  if(sb){   /* save the slot in Supabase first; stop if someone took it in the meantime */
+    const key = dayKey(state.date), mine = key + "|" + state.time;
+    const fail = msg => { b.disabled = false; b.textContent = t("confirm"); err.textContent = msg; };
+    const slotTaken = () => { booked.add(state.time); state.time = null; drawTimes(); update(); fail(t("e_taken")); };
+    if(savedSlot !== mine){
+      try{
+        const chk = await sb.from(CONFIG.supabaseTable).select("id").eq("data", key).eq("ora", state.time).limit(1);
+        if(chk.error) return fail(t("e_send"));
+        if(chk.data && chk.data.length) return slotTaken();
+        const ins = await sb.from(CONFIG.supabaseTable).insert({ data:key, ora:state.time });
+        if(ins.error) return ins.error.code === "23505" ? slotTaken() : fail(t("e_send"));
+        savedSlot = mine;
+      }catch(e){ return fail(t("e_send")); }
+    }
+  }
   const endpoint = CONFIG.web3formsKey ? "https://api.web3forms.com/submit" : CONFIG.formEndpoint;
   if(endpoint){
     try{
@@ -768,6 +804,19 @@ if(CONFIG.calendlyUrl){
   const f = document.createElement("iframe");
   f.src = CONFIG.calendlyUrl; f.title = "Calendar"; f.loading = "lazy";
   f.style.cssText = "width:100%;height:680px;border:0;border-radius:12px"; $("calframe").appendChild(f);
+}
+/* Realtime: when another visitor books a time on the date being viewed, grey it out instantly */
+if(sb){
+  sb.channel("programari-live")
+    .on("postgres_changes", { event:"INSERT", schema:"public", table:CONFIG.supabaseTable }, payload => {
+      const r = payload.new || {};
+      if(!state.date || r.data !== dayKey(state.date)) return;
+      const own = savedSlot === r.data + "|" + r.ora || $("confirm").disabled;   // our own booking
+      booked.add(r.ora);
+      if(!own && state.time === r.ora){ state.time = null; update(); $("err").textContent = t("e_taken"); }
+      drawTimes();
+    })
+    .subscribe(status => { if(status === "SUBSCRIBED") loadBooked(); });
 }
 applyLang();
 rvObserve(); rvFirst = false;
